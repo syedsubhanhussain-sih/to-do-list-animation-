@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, FC } from 'react';
 import * as THREE from 'three';
-import { BloomEffect, EffectComposer, EffectPass, RenderPass, SMAAEffect, SMAAPreset } from 'postprocessing';
+import { BloomEffect, EffectComposer, EffectPass, RenderPass, SMAAEffect, SMAAPreset, Resolution } from 'postprocessing';
 
 interface Distortion {
   uniforms: Record<string, { value: any }>;
@@ -949,7 +949,8 @@ class App {
     }
     this.container = container;
 
-    this.isMobile = window.innerWidth < 768;
+    this.isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+
 
     if (this.isMobile) {
         this.options.fov = 120; // Wider FOV for mobile
@@ -1025,6 +1026,7 @@ class App {
   }
 
   onWindowResize() {
+    if(!this.container) return;
     const width = this.container.offsetWidth;
     const height = this.container.offsetHeight;
 
@@ -1041,7 +1043,8 @@ class App {
       new BloomEffect({
         luminanceThreshold: 0.2,
         luminanceSmoothing: 0,
-        resolutionScale: this.isMobile ? 0.5 : 1
+        resolutionX: this.isMobile ? Resolution.MEDIUM : Resolution.HIGH,
+        resolutionY: this.isMobile ? Resolution.MEDIUM : Resolution.HIGH
       })
     );
 
@@ -1263,6 +1266,7 @@ const Hyperspeed: FC<HyperspeedProps> = ({ effectOptions = {} }) => {
     return () => {
       if (appRef.current) {
         appRef.current.dispose();
+        appRef.current = null;
       }
     };
   }, [JSON.stringify(effectOptions)]); // Depend on effectOptions to re-create on change

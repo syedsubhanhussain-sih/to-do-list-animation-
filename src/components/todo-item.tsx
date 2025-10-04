@@ -19,8 +19,8 @@ export function TodoItem({ todo, onToggle, onDelete }: TodoItemProps) {
     <div
       className={cn(
         "flex items-center gap-4 p-3 my-2 rounded-lg transition-colors duration-300",
-        "bg-background/50 hover:bg-background/70",
-        todo.completed && "bg-background/30"
+        "bg-black/30 hover:bg-black/50 border border-white/10",
+        todo.completed && "bg-black/20"
       )}
     >
       <Checkbox
@@ -28,12 +28,13 @@ export function TodoItem({ todo, onToggle, onDelete }: TodoItemProps) {
         checked={todo.completed}
         onCheckedChange={() => onToggle(todo.id)}
         aria-label={`Mark ${todo.text} as ${todo.completed ? 'incomplete' : 'complete'}`}
+        className="border-white/30 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
       />
       <label
         htmlFor={`todo-${todo.id}`}
         className={cn(
-          "flex-1 text-sm cursor-pointer transition-all duration-300",
-          todo.completed && "line-through text-muted-foreground"
+          "flex-1 text-sm cursor-pointer transition-all duration-300 text-white/90",
+          todo.completed && "line-through text-white/40"
         )}
       >
         {todo.text}
@@ -41,7 +42,7 @@ export function TodoItem({ todo, onToggle, onDelete }: TodoItemProps) {
       <Button
         variant="ghost"
         size="icon"
-        className="text-muted-foreground hover:text-destructive h-8 w-8"
+        className="text-white/50 hover:text-destructive h-8 w-8"
         onClick={() => onDelete(todo.id)}
         aria-label={`Delete task: ${todo.text}`}
       >

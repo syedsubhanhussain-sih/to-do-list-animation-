@@ -68,15 +68,16 @@ export function TodoList({ setHyperspeedOptions }: { setHyperspeedOptions: React
     try {
         const result = await suggestHyperspeedSettings({ preference: aiPrompt });
         if (result && result.settings) {
+            
             const aiSettings = result.settings;
-            // The AI returns numbers as strings sometimes, so we need to parse them
+            // The AI might return numbers as strings, so we parse them.
+            // We also merge with existing preset to keep any missing properties.
             const parsedSettings = {
-                ...aiSettings,
+                distortion: aiSettings.distortion,
                 lanesPerRoad: Number(aiSettings.lanesPerRoad),
                 speedUp: Number(aiSettings.speedUp),
                 carLightsFade: Number(aiSettings.carLightsFade),
                 colors: {
-                  ...aiSettings.colors,
                   roadColor: Number(aiSettings.colors.roadColor),
                   islandColor: Number(aiSettings.colors.islandColor),
                   background: Number(aiSettings.colors.background),
@@ -86,8 +87,13 @@ export function TodoList({ setHyperspeedOptions }: { setHyperspeedOptions: React
                   leftCars: Array.isArray(aiSettings.colors.leftCars) ? aiSettings.colors.leftCars.map(Number) : [],
                   rightCars: Array.isArray(aiSettings.colors.rightCars) ? aiSettings.colors.rightCars.map(Number) : [],
                 }
-              };
-              setHyperspeedOptions(parsedSettings);
+            };
+            
+            setHyperspeedOptions(currentOptions => ({
+                ...currentOptions,
+                ...parsedSettings
+            }));
+
             toast({
                 title: "Background updated!",
                 description: "The background has been updated with AI suggestions.",
@@ -98,9 +104,10 @@ export function TodoList({ setHyperspeedOptions }: { setHyperspeedOptions: React
         }
     } catch(e) {
         console.error(e);
+        const errorMessage = e instanceof Error ? e.message : "Could not generate settings. Please try again.";
         toast({
             title: "Generation Failed",
-            description: e.message || "Could not generate settings. Please try again.",
+            description: errorMessage,
             variant: "destructive",
         });
     } finally {
@@ -109,10 +116,10 @@ export function TodoList({ setHyperspeedOptions }: { setHyperspeedOptions: React
   }
 
   return (
-    <Card className="w-full max-w-lg bg-card/10 border-white/20 shadow-lg backdrop-blur-sm">
+    <Card className="w-full max-w-lg bg-transparent border-0 shadow-none">
       <CardHeader className="text-center">
-        <CardTitle className="text-4xl font-bold">Crystal Task</CardTitle>
-        <CardDescription>Your tasks, with a touch of magic.</CardDescription>
+        <CardTitle className="text-4xl font-bold text-white">Crystal Task</CardTitle>
+        <CardDescription className="text-white/80">Your tasks, with a touch of magic.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleAddTodo} className="flex gap-2 mb-4">
@@ -120,9 +127,9 @@ export function TodoList({ setHyperspeedOptions }: { setHyperspeedOptions: React
             value={newTodo}
             onChange={(e) => setNewTodo(e.target.value)}
             placeholder="Add a new task..."
-            className="bg-background/70"
+            className="bg-black/30 text-white border-white/20 placeholder:text-white/50 focus:border-white/50"
           />
-          <Button type="submit" size="icon">
+          <Button type="submit" size="icon" variant="outline" className="bg-black/30 border-white/20 text-white hover:bg-white/10">
             <Plus className="h-4 w-4" />
           </Button>
         </form>
@@ -142,22 +149,22 @@ export function TodoList({ setHyperspeedOptions }: { setHyperspeedOptions: React
                 </motion.div>
               ))
             ) : (
-                <div className="text-center text-muted-foreground py-10">
+                <div className="text-center text-white/60 py-10">
                     <p>No tasks yet. Add one to get started!</p>
                 </div>
             )}
           </AnimatePresence>
         </ScrollArea>
       </CardContent>
-      <Separator />
+      <Separator className="bg-white/20"/>
       <CardFooter className="p-4 flex-col sm:flex-row gap-2 items-center justify-between">
         <div className="flex items-center gap-2">
-            <Settings className="w-4 h-4 text-muted-foreground"/>
-            <p className="text-sm text-muted-foreground">Background:</p>
+            <Settings className="w-4 h-4 text-white/60"/>
+            <p className="text-sm text-white/60">Background:</p>
         </div>
         <div className="flex gap-2">
             <Select onValueChange={(value) => setHyperspeedOptions(hyperspeedPresets[value])}>
-                <SelectTrigger className="w-[130px] bg-background/70">
+                <SelectTrigger className="w-[130px] bg-black/30 text-white border-white/20">
                     <SelectValue placeholder="Presets" />
                 </SelectTrigger>
                 <SelectContent>
@@ -169,15 +176,15 @@ export function TodoList({ setHyperspeedOptions }: { setHyperspeedOptions: React
 
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                 <DialogTrigger asChild>
-                    <Button variant="outline" className="bg-background/70">
+                    <Button variant="outline" className="bg-black/30 border-white/20 text-white hover:bg-white/10">
                         <Wand2 className="mr-2 h-4 w-4" />
                         Generate
                     </Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-[425px] bg-card/80 backdrop-blur-xl">
+                <DialogContent className="sm:max-w-[425px] bg-black/80 backdrop-blur-xl border-white/20 text-white">
                     <DialogHeader>
                     <DialogTitle>Generate with AI</DialogTitle>
-                    <DialogDescription>
+                    <DialogDescription className="text-white/80">
                         Describe the background you'd like to see.
                     </DialogDescription>
                     </DialogHeader>
@@ -187,11 +194,11 @@ export function TodoList({ setHyperspeedOptions }: { setHyperspeedOptions: React
                             value={aiPrompt}
                             onChange={(e) => setAiPrompt(e.target.value)}
                             placeholder="e.g. 'a neon-lit cyberpunk city'"
-                            className="bg-background/70"
+                            className="bg-black/30 border-white/20"
                         />
                     </div>
                     <DialogFooter>
-                    <Button onClick={handleGenerateSettings} disabled={isGenerating}>
+                    <Button onClick={handleGenerateSettings} disabled={isGenerating} variant="outline" className="bg-black/30 border-white/20 text-white hover:bg-white/10">
                         {isGenerating ? 'Generating...' : 'Generate'}
                     </Button>
                     </DialogFooter>
