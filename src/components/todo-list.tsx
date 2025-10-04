@@ -69,7 +69,7 @@ export function TodoList({ setHyperspeedOptions }: { setHyperspeedOptions: React
         const result = await suggestHyperspeedSettings({ preference: aiPrompt });
         if (result && result.settings) {
             const aiSettings = result.settings;
-            setHyperspeedOptions(prev => ({ ...prev, ...aiSettings, colors: { ...prev.colors, ...aiSettings.colors } }));
+            setHyperspeedOptions(aiSettings);
             toast({
                 title: "Background updated!",
                 description: "The background has been updated with AI suggestions.",
