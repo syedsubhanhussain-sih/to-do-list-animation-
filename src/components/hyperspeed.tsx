@@ -940,6 +940,7 @@ class App {
   isMobile: boolean;
 
   constructor(container: HTMLElement, options: HyperspeedOptions) {
+    this.container = container;
     this.options = options;
     if (!this.options.distortion) {
       this.options.distortion = {
@@ -947,17 +948,10 @@ class App {
         getDistortion: distortion_vertex
       };
     }
-    this.container = container;
 
-    this.isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    this.isMobile = this.checkIsMobile();
 
-
-    if (this.isMobile) {
-        this.options.fov = 120; // Wider FOV for mobile
-        this.options.lanesPerRoad = 2; // Fewer lanes
-        this.options.lightPairsPerRoadWay = 20; // Fewer car lights
-        this.options.totalSideLightSticks = 10; // Fewer side sticks
-    }
+    this.applyMobileOptimizations();
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: false,
@@ -1024,9 +1018,36 @@ class App {
 
     window.addEventListener('resize', this.onWindowResize.bind(this));
   }
+  
+  checkIsMobile() {
+    return typeof window !== 'undefined' && window.innerWidth < 768;
+  }
+
+  applyMobileOptimizations() {
+     if (this.isMobile) {
+        this.options.fov = 120; // Wider FOV for mobile
+        this.options.lanesPerRoad = 2; // Fewer lanes
+        this.options.lightPairsPerRoadWay = 20; // Fewer car lights
+        this.options.totalSideLightSticks = 10; // Fewer side sticks
+    }
+  }
 
   onWindowResize() {
     if(!this.container) return;
+    
+    // Check if the mobile state has changed (e.g. desktop view toggled)
+    const wasMobile = this.isMobile;
+    this.isMobile = this.checkIsMobile();
+
+    if(wasMobile !== this.isMobile) {
+        // If state changes, we need to dispose and re-create everything.
+        // This is a bit heavy but ensures all settings are correctly applied.
+        const event = new CustomEvent('recreate-hyperspeed', { detail: this.options });
+        window.dispatchEvent(event);
+        return;
+    }
+
+
     const width = this.container.offsetWidth;
     const height = this.container.offsetHeight;
 
@@ -1047,6 +1068,10 @@ class App {
         resolutionY: this.isMobile ? Resolution.MEDIUM : Resolution.HIGH
       })
     );
+    // Lower bloom quality on mobile for better performance
+    if (this.isMobile) {
+        this.bloomPass.effects[0].resolution.height = Resolution.LOW;
+    }
 
     const smaaPass = new EffectPass(
       this.camera,
@@ -1191,21 +1216,6 @@ class App {
   dispose() {
     this.disposed = true;
 
-    if (this.renderer) {
-      this.renderer.dispose();
-    }
-    if (this.composer) {
-      this.composer.dispose();
-    }
-    if (this.scene) {
-      this.scene.clear();
-    }
-    if(this.container && this.renderer.domElement) {
-        if(this.container.contains(this.renderer.domElement)) {
-            this.container.removeChild(this.renderer.domElement);
-        }
-    }
-
     window.removeEventListener('resize', this.onWindowResize.bind(this));
     if (this.container) {
       this.container.removeEventListener('mousedown', this.onMouseDown);
@@ -1216,6 +1226,32 @@ class App {
       this.container.removeEventListener('touchend', this.onTouchEnd);
       this.container.removeEventListener('touchcancel', this.onTouchEnd);
       this.container.removeEventListener('contextmenu', this.onContextMenu);
+    }
+    
+    // Safely dispose Three.js objects
+    if (this.scene) {
+        this.scene.traverse(object => {
+            if (object.geometry) object.geometry.dispose();
+            if (object.material) {
+                if (Array.isArray(object.material)) {
+                    object.material.forEach(material => material.dispose());
+                } else {
+                    object.material.dispose();
+                }
+            }
+        });
+        this.scene.clear();
+    }
+    
+    if (this.composer) {
+      this.composer.dispose();
+    }
+
+    if (this.renderer) {
+      this.renderer.dispose();
+      if(this.container && this.renderer.domElement && this.container.contains(this.renderer.domElement)) {
+          this.container.removeChild(this.renderer.domElement);
+      }
     }
   }
 
@@ -1238,40 +1274,51 @@ class App {
 }
 
 const Hyperspeed: FC<HyperspeedProps> = ({ effectOptions = {} }) => {
-  const hyperspeed = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<App | null>(null);
 
-  useEffect(() => {
+  const createHyperspeedInstance = (options: Partial<HyperspeedOptions>) => {
     if (appRef.current) {
-      appRef.current.dispose();
+        appRef.current.dispose();
+        appRef.current = null;
     }
-
-    const container = hyperspeed.current;
+    
+    const container = containerRef.current;
     if (!container) return;
 
-    // Use a deep copy to avoid modifying the original preset
     const mergedOptions: HyperspeedOptions = JSON.parse(JSON.stringify({
-      ...defaultOptions,
-      ...effectOptions,
+        ...defaultOptions,
+        ...options,
     }));
     
     if (typeof mergedOptions.distortion === 'string') {
         mergedOptions.distortion = distortions[mergedOptions.distortion];
     }
 
-    const myApp = new App(container, mergedOptions as HyperspeedOptions);
+    const myApp = new App(container, mergedOptions);
     appRef.current = myApp;
     myApp.loadAssets().then(myApp.init);
+  };
+  
+  useEffect(() => {
+    createHyperspeedInstance(effectOptions);
+
+    const handleRecreate = (event: CustomEvent) => {
+        createHyperspeedInstance(event.detail);
+    };
+
+    window.addEventListener('recreate-hyperspeed', handleRecreate as EventListener);
 
     return () => {
+      window.removeEventListener('recreate-hyperspeed', handleRecreate as EventListener);
       if (appRef.current) {
         appRef.current.dispose();
         appRef.current = null;
       }
     };
-  }, [JSON.stringify(effectOptions)]); // Depend on effectOptions to re-create on change
+  }, [JSON.stringify(effectOptions)]);
 
-  return <div id="lights" className="w-full h-full" ref={hyperspeed}></div>;
+  return <div id="lights" className="w-full h-full" ref={containerRef}></div>;
 };
 
 export default Hyperspeed;
