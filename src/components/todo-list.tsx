@@ -90,7 +90,7 @@ export function TodoList({ setHyperspeedOptions }: { setHyperspeedOptions: React
   }
 
   return (
-    <Card className="w-full max-w-lg bg-card/60 backdrop-blur-lg border-border/20 shadow-2xl overflow-hidden">
+    <Card className="w-full max-w-lg bg-transparent border-none shadow-none">
       <CardHeader className="text-center">
         <CardTitle className="text-4xl font-bold">Crystal Task</CardTitle>
         <CardDescription>Your tasks, with a touch of magic.</CardDescription>
