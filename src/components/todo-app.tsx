@@ -22,7 +22,7 @@ export function TodoApp() {
                    <Hyperspeed effectOptions={hyperspeedOptions} />
                 </Suspense>
             </div>
-            <div className="flex items-center justify-center min-h-screen p-4">
+            <div className="flex items-center justify-center h-full p-4">
                 <TodoList setHyperspeedOptions={setHyperspeedOptions} />
             </div>
         </>

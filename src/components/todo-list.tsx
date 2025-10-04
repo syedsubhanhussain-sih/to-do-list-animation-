@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Plus, Trash2, Wand2, Settings } from 'lucide-react';
+import { Plus, Wand2, Settings } from 'lucide-react';
 import useLocalStorage from '@/hooks/use-local-storage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -69,7 +69,25 @@ export function TodoList({ setHyperspeedOptions }: { setHyperspeedOptions: React
         const result = await suggestHyperspeedSettings({ preference: aiPrompt });
         if (result && result.settings) {
             const aiSettings = result.settings;
-            setHyperspeedOptions(aiSettings);
+            // The AI returns numbers as strings sometimes, so we need to parse them
+            const parsedSettings = {
+                ...aiSettings,
+                lanesPerRoad: Number(aiSettings.lanesPerRoad),
+                speedUp: Number(aiSettings.speedUp),
+                carLightsFade: Number(aiSettings.carLightsFade),
+                colors: {
+                  ...aiSettings.colors,
+                  roadColor: Number(aiSettings.colors.roadColor),
+                  islandColor: Number(aiSettings.colors.islandColor),
+                  background: Number(aiSettings.colors.background),
+                  shoulderLines: Number(aiSettings.colors.shoulderLines),
+                  brokenLines: Number(aiSettings.colors.brokenLines),
+                  sticks: Number(aiSettings.colors.sticks),
+                  leftCars: Array.isArray(aiSettings.colors.leftCars) ? aiSettings.colors.leftCars.map(Number) : [],
+                  rightCars: Array.isArray(aiSettings.colors.rightCars) ? aiSettings.colors.rightCars.map(Number) : [],
+                }
+              };
+              setHyperspeedOptions(parsedSettings);
             toast({
                 title: "Background updated!",
                 description: "The background has been updated with AI suggestions.",
@@ -79,9 +97,10 @@ export function TodoList({ setHyperspeedOptions }: { setHyperspeedOptions: React
             throw new Error("AI did not return any settings.");
         }
     } catch(e) {
+        console.error(e);
         toast({
             title: "Generation Failed",
-            description: "Could not generate settings. Please try again.",
+            description: e.message || "Could not generate settings. Please try again.",
             variant: "destructive",
         });
     } finally {
@@ -90,7 +109,7 @@ export function TodoList({ setHyperspeedOptions }: { setHyperspeedOptions: React
   }
 
   return (
-    <Card className="w-full max-w-lg bg-transparent border-none shadow-none">
+    <Card className="w-full max-w-lg bg-card/10 border-white/20 shadow-lg backdrop-blur-sm">
       <CardHeader className="text-center">
         <CardTitle className="text-4xl font-bold">Crystal Task</CardTitle>
         <CardDescription>Your tasks, with a touch of magic.</CardDescription>

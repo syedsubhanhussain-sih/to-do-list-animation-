@@ -937,6 +937,7 @@ class App {
   speedUpTarget: number;
   speedUp: number;
   timeOffset: number;
+  isMobile: boolean;
 
   constructor(container: HTMLElement, options: HyperspeedOptions) {
     this.options = options;
@@ -948,19 +949,28 @@ class App {
     }
     this.container = container;
 
+    this.isMobile = window.innerWidth < 768;
+
+    if (this.isMobile) {
+        this.options.fov = 120; // Wider FOV for mobile
+        this.options.lanesPerRoad = 2; // Fewer lanes
+        this.options.lightPairsPerRoadWay = 20; // Fewer car lights
+        this.options.totalSideLightSticks = 10; // Fewer side sticks
+    }
+
     this.renderer = new THREE.WebGLRenderer({
       antialias: false,
       alpha: true
     });
     this.renderer.setSize(container.offsetWidth, container.offsetHeight, false);
-    this.renderer.setPixelRatio(window.devicePixelRatio);
+    this.renderer.setPixelRatio(this.isMobile ? 1 : window.devicePixelRatio);
 
     this.composer = new EffectComposer(this.renderer);
     container.appendChild(this.renderer.domElement);
 
     this.camera = new THREE.PerspectiveCamera(options.fov, container.offsetWidth / container.offsetHeight, 0.1, 10000);
     this.camera.position.z = -5;
-    this.camera.position.y = 8;
+    this.camera.position.y = this.isMobile ? 5 : 8;
     this.camera.position.x = 0;
 
     this.scene = new THREE.Scene();
@@ -1031,14 +1041,14 @@ class App {
       new BloomEffect({
         luminanceThreshold: 0.2,
         luminanceSmoothing: 0,
-        resolutionScale: 1
+        resolutionScale: this.isMobile ? 0.5 : 1
       })
     );
 
     const smaaPass = new EffectPass(
       this.camera,
       new SMAAEffect({
-        preset: SMAAPreset.MEDIUM
+        preset: this.isMobile ? SMAAPreset.LOW : SMAAPreset.MEDIUM
       })
     );
     this.renderPass.renderToScreen = false;
@@ -1225,10 +1235,6 @@ class App {
 }
 
 const Hyperspeed: FC<HyperspeedProps> = ({ effectOptions = {} }) => {
-  const mergedOptions: HyperspeedOptions = {
-    ...defaultOptions,
-    ...effectOptions
-  };
   const hyperspeed = useRef<HTMLDivElement>(null);
   const appRef = useRef<App | null>(null);
 
@@ -1240,12 +1246,17 @@ const Hyperspeed: FC<HyperspeedProps> = ({ effectOptions = {} }) => {
     const container = hyperspeed.current;
     if (!container) return;
 
-    const options = { ...mergedOptions };
-    if (typeof options.distortion === 'string') {
-      options.distortion = distortions[options.distortion];
+    // Use a deep copy to avoid modifying the original preset
+    const mergedOptions: HyperspeedOptions = JSON.parse(JSON.stringify({
+      ...defaultOptions,
+      ...effectOptions,
+    }));
+    
+    if (typeof mergedOptions.distortion === 'string') {
+        mergedOptions.distortion = distortions[mergedOptions.distortion];
     }
 
-    const myApp = new App(container, options as HyperspeedOptions);
+    const myApp = new App(container, mergedOptions as HyperspeedOptions);
     appRef.current = myApp;
     myApp.loadAssets().then(myApp.init);
 
@@ -1254,7 +1265,7 @@ const Hyperspeed: FC<HyperspeedProps> = ({ effectOptions = {} }) => {
         appRef.current.dispose();
       }
     };
-  }, [JSON.stringify(mergedOptions)]);
+  }, [JSON.stringify(effectOptions)]); // Depend on effectOptions to re-create on change
 
   return <div id="lights" className="w-full h-full" ref={hyperspeed}></div>;
 };

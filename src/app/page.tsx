@@ -2,7 +2,7 @@ import { TodoApp } from '@/components/todo-app';
 
 export default function Home() {
   return (
-    <main className="relative min-h-screen w-full">
+    <main className="relative h-screen w-full overflow-hidden">
       <TodoApp />
     </main>
   );
